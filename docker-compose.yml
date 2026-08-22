@@ -1,0 +1,62 @@
+services:
+  db:
+    image: postgres:15
+    container_name: postgres_db
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: Lmp61430
+      POSTGRES_DB: airport_ai_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+
+  backend:
+    build:
+      context: D:/leila/leila/my projects/airport-ai-bot/Heygen-Nextjs/ai-airport-bot-back
+    container_name: fastapi_app
+    restart: always
+    depends_on:
+      - db
+    # Loads OPENAI_API_KEY, KNOWLEDGE_SHEET_ID, EXTERNAL_EXTRACTINFO_SERVICE_URL
+    # (required — api/app.py refuses to start without them) plus every other
+    # backend secret, straight from the backend project's own .env. The image
+    # no longer bakes .env in (see .dockerignore), so this replaces that.
+    env_file:
+      - D:/leila/leila/my projects/airport-ai-bot/Heygen-Nextjs/ai-airport-bot-back/.env
+    environment:
+      POSTGRES_SERVER: db   # تغییر دادم از localhost به db
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: Lmp61430
+      POSTGRES_DB: airport_ai_db
+      DATABASE_URL: postgresql+psycopg://postgres:Lmp61430@db:5432/airport_ai_db
+      PORT: 4000
+    ports:
+      - "4000:4000"
+    volumes:
+      - D:/leila/leila/my projects/airport-ai-bot/Heygen-Nextjs/ai-airport-bot-back/audios:/app/audios
+
+  frontend:
+    build:
+      context: D:/leila/leila/my projects/airport-ai-bot/readyplayer/14040713/1/readyplayer-assistant-frontend
+      args:
+        # NEXT_PUBLIC_* vars are baked into the browser bundle at build time,
+        # so they must be passed here rather than under `environment:`.
+        NEXT_PUBLIC_API_URL: http://localhost:4000
+    container_name: frontend_app
+    restart: always
+    depends_on:
+      - backend
+    # Loads SESSION_SECRET, CIP_TOKEN, CIP_BASE_URL, CIP_FLIGHT_SEARCH_BASE_URL
+    # from the frontend project's own .env.
+    env_file:
+      - D:/leila/leila/my projects/airport-ai-bot/readyplayer/14040713/1/readyplayer-assistant-frontend/.env
+    environment:
+      NODE_ENV: production
+    ports:
+      - "3000:3000"
+
+volumes:
+  db_data:
